@@ -34,7 +34,7 @@ jobs:
           git add -f artifacts/latest
           git diff --cached --quiet || (git commit -m 'Archive trained MLflow model' && git push)
       - name: Build Docker image with MLflow
-        run: mlflow models build-docker -m artifacts/latest/model -n wine-classifier
+        run: mlflow models build-docker -m artifacts/latest/model -n wine-classifier --env-manager local
       - name: Login Docker Hub
         uses: docker/login-action@v3
         with:
