@@ -38,17 +38,11 @@ jobs:
       - name: Login Docker Hub
         shell: bash
         env:
-          DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
           DOCKER_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
         run: |
-          if [ "$DOCKER_USER" != "jasonsanjaya" ]; then
-            echo "ERROR: Docker Hub username is incorrect"
-          exit 1
-          fi
-
           if [[ -z "$DOCKER_TOKEN" ]]; then
             echo "ERROR: Docker Hub token is empty"
-          exit 1
+            exit 1
           fi
 
           if [[ "$DOCKER_TOKEN" =~ [[:space:]] ]]; then
@@ -56,13 +50,8 @@ jobs:
             exit 1
           fi
 
-          printf '%s' "$DOCKER_TOKEN" | docker login \
-            --username "$DOCKER_USER" --password-stdin
+          printf '%s' "$DOCKER_TOKEN" | docker login --username jasonsanjaya --password-stdin
       - name: Push image to Docker Hub
-        env:
-          DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
         run: |
-          docker tag wine-classifier "$DOCKER_USER/wine-classifier:latest"
-          docker tag wine-classifier "$DOCKER_USER/wine-classifier:${{ github.sha }}"
-          docker push "$DOCKER_USER/wine-classifier:latest"
-          docker push "$DOCKER_USER/wine-classifier:${{ github.sha }}"
+          docker tag wine-classifier:latest jasonsanjaya/wine-classifier:latest
+          docker push jasonsanjaya/wine-classifier:latest
