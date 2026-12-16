@@ -36,10 +36,28 @@ jobs:
       - name: Build Docker image with MLflow
         run: mlflow models build-docker -m artifacts/latest/model -n wine-classifier --env-manager local
       - name: Login Docker Hub
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+        shell: bash
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+        run: |
+          if [ "$DOCKER_USER" != "jasonsanjaya" ]; then
+            echo "ERROR: Docker Hub username is incorrect"
+          exit 1
+          fi
+
+          if [[ -z "$DOCKER_TOKEN" ]]; then
+            echo "ERROR: Docker Hub token is empty"
+          exit 1
+          fi
+
+          if [[ "$DOCKER_TOKEN" =~ [[:space:]] ]]; then
+            echo "ERROR: Docker Hub token contains whitespace"
+            exit 1
+          fi
+
+          printf '%s' "$DOCKER_TOKEN" | docker login \
+            --username "$DOCKER_USER" --password-stdin
       - name: Push image to Docker Hub
         env:
           DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
