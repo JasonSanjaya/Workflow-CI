@@ -1,0 +1,50 @@
+name: MLflow CI - Train, Archive and Docker
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["MLProject/**", ".github/workflows/ci.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.7"
+      - name: Install dependencies
+        run: pip install -r MLProject/requirements.txt
+      - name: Train MLflow Project
+        run: |
+          export MLFLOW_TRACKING_URI="file://$GITHUB_WORKSPACE/mlruns"
+          export CI_EXPORT_DIR="$GITHUB_WORKSPACE/artifacts/latest"
+          rm -rf "$CI_EXPORT_DIR"
+          mlflow run MLProject --env-manager=local --experiment-name "Wine Classification - Baseline"
+      - name: Upload model artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-wine-model
+          path: artifacts/latest/
+      - name: Save artifacts to GitHub repository
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f artifacts/latest
+          git diff --cached --quiet || (git commit -m 'Archive trained MLflow model' && git push)
+      - name: Build Docker image with MLflow
+        run: mlflow models build-docker -m artifacts/latest/model -n wine-classifier
+      - name: Login Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_HUB_USERNAME }}
+          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+      - name: Push image to Docker Hub
+        env:
+          DOCKER_USER: ${{ secrets.DOCKER_HUB_USERNAME }}
+        run: |
+          docker tag wine-classifier "$DOCKER_USER/wine-classifier:latest"
+          docker tag wine-classifier "$DOCKER_USER/wine-classifier:${{ github.sha }}"
+          docker push "$DOCKER_USER/wine-classifier:latest"
+          docker push "$DOCKER_USER/wine-classifier:${{ github.sha }}"
